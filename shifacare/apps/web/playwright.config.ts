@@ -1,0 +1,2 @@
+import {defineConfig,devices} from '@playwright/test';
+export default defineConfig({testDir:'./e2e',fullyParallel:false,timeout:30000,use:{baseURL:'http://localhost:5173',trace:'retain-on-failure'},projects:[{name:'desktop',use:{...devices['Desktop Chrome']}},{name:'phone',use:{...devices['iPhone 13']}}],webServer:[{command:'cd ../api && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000',port:8000,reuseExistingServer:true,env:{AI_PROVIDER:'fake'}},{command:'pnpm dev -- --host 127.0.0.1',port:5173,reuseExistingServer:true}]});

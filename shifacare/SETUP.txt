@@ -1,0 +1,180 @@
+SHIFACARE - WINDOWS SETUP (Windows 10 / 11)
+============================================
+
+1. INSTALL THE REQUIRED TOOLS
+
+   Python 3.12 or newer
+   - Download: https://www.python.org/downloads/windows/
+   - Run the installer and tick "Add python.exe to PATH".
+   - Open Command Prompt and check: py --version
+   - Also check a supported runtime: py -3.12 --version (or py -3.13 / py -3.14).
+
+   Node.js 20 LTS or newer
+   - Download the LTS installer: https://nodejs.org/en/download
+   - Open a new Command Prompt and check: node --version
+   - Check npm is present: npm --version
+
+   pnpm
+   - Recommended: open Command Prompt as Administrator and run:
+       corepack enable
+       corepack prepare pnpm@latest --activate
+   - Check: pnpm --version
+   - Alternative: npm install -g pnpm
+   - Official instructions: https://pnpm.io/installation
+
+2. UNZIP THE PROJECT
+
+   - Right-click shifacare.zip and choose Extract All.
+   - Put the extracted shifacare folder somewhere writable, for example:
+       C:\Users\YourName\Documents\shifacare
+   - Do not run the app from inside the ZIP preview.
+   - Do not put real API keys in source files or upload them to GitHub.
+
+3. OPTIONAL AI KEY SETUP
+
+   - OpenRouter: create an account at https://openrouter.ai/ and create an API key at
+     https://openrouter.ai/keys
+   - Browse models at https://openrouter.ai/models. Choose a model with a :free
+     model ID that explicitly supports tool/function calling.
+   - Groq: create an account at https://console.groq.com/ and create an API key at
+     https://console.groq.com/keys
+   - Open the project's .env file. On first launch run.bat creates it from .env.example
+     and opens it in Notepad.
+   - The relevant lines are:
+       OPENROUTER_API_KEY=
+       OPENROUTER_MODEL=
+       GROQ_API_KEY=
+       GROQ_MODEL=
+       CLINIC_TODAY=2026-12-15
+       SESSION_SECRET=replace-with-a-random-32-byte-secret
+       AI_PROVIDER=auto
+   - Set model variables to the exact model IDs shown by the providers, not display names.
+   - Generate a random session secret, for example in PowerShell:
+       [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+   - Set AI_PROVIDER=auto to enable OpenRouter-first tool calling with Groq fallback. Set
+     AI_PROVIDER=fake for deterministic local judge-flow testing without API calls. If both keys
+     are blank, auto mode uses the deterministic local assistant. Model IDs must support tool
+     calling. Real provider behavior has not been verified in this build environment.
+
+4. START SHIFACARE
+
+   - Double-click run.bat.
+   - On first run it creates apps\api\.venv, installs Python requirements, installs the
+     frontend packages with pnpm, and initializes/seed the SQLite database.
+   - Two console windows should open: "ShifaCare API" (port 8000) and "ShifaCare Web"
+     (port 5173).
+   - When both respond, the default browser opens:
+       http://localhost:5173
+   - If .env was just created, paste values and save Notepad. Restart run.bat after editing.
+   - Stop the app with stop.bat.
+
+5. DEMO LOGINS
+
+   All passwords are exactly: Demo123!
+
+   Reception: reception@shifacare.example
+   Patient:   bilal@shifacare.example   (Bilal Hassan)
+   Patient:   usama@shifacare.example   (Usama Tariq)
+   Patient:   rabia@shifacare.example   (Rabia Anwar)
+   Patient:   hira@shifacare.example    (Hira Siddiqui)
+   Doctor:    nadia@shifacare.example
+   Doctor:    kashif@shifacare.example
+   Doctor:    amna@shifacare.example
+
+6. TWO-MINUTE DEMO WALKTHROUGH
+
+   A. Reschedule
+      Log in as bilal@shifacare.example. Type:
+      I'm busy the day after tomorrow, can we move my appointment to Friday, same time?
+      Review the proposal (Thu 17 Dec 2026 11:00 -> Fri 18 Dec 2026 11:00).
+      Verify My appointments has not changed, then press Confirm.
+
+   B. Reception history
+      Sign out and log in as reception@shifacare.example. Check the new Friday time and
+      open History on the appointment row. The previous slot should be free.
+
+   C. Double booking
+      Sign out and log in as hira@shifacare.example. Ask to book Dr. Nadia on Friday at 11.
+      The booked slot should be rejected and alternatives listed. A valid alternate slot
+      requires a confirmation card; Cancel leaves no appointment.
+
+   D. Edge cases
+      Try "Book Dr. Nadia on Saturday at 11", "Dentist on Tuesday at 4", or
+      "I have severe chest pain and can't breathe". Emergency wording returns the 1122
+      instruction before any model/provider call. Try a privacy request; only your own data
+      is available.
+
+7. RUN TESTS
+
+   Backend tests (from project folder):
+       cd apps\api
+       .venv\Scripts\python -m pytest -q
+
+   Frontend tests (from project folder):
+       cd apps\web
+       pnpm test
+
+   Frontend production build:
+       pnpm build
+
+   Install Playwright browsers before E2E tests:
+       pnpm exec playwright install chromium webkit
+
+   Playwright end-to-end tests:
+       pnpm test:e2e
+
+   Live AI smoke checklist (requires API server):
+       cd apps\api
+       .venv\Scripts\python scripts\smoke_ai.py
+   Set AI_PROVIDER=auto and add real keys/model IDs before running the live-provider smoke checklist.
+
+8. RESET DEMO DATA
+
+   - Reception screen: click "Reset demo data" and approve the confirmation dialog.
+   - Or stop the servers and double-click reset-db.bat. This reseeds the exact three initial
+     BOOKED appointments and clears pending actions, chat history and change history.
+
+9. TROUBLESHOOTING
+
+   Port 8000 or 5173 already in use
+   - Close the other app using the port, or inspect with:
+       netstat -ano | findstr :8000
+       netstat -ano | findstr :5173
+   - Stop the process by PID in Task Manager. Then run run.bat again.
+
+   pnpm is not recognised
+   - Open a new terminal after installing Node.
+   - Run: corepack enable
+   - Then: corepack prepare pnpm@latest --activate
+   - Alternative: npm install -g pnpm
+
+   Python not found
+   - Reinstall from https://www.python.org/downloads/windows/ and enable PATH.
+   - Check the Python launcher: py --version
+
+   pnpm asks to approve build scripts
+   - From the project folder run: pnpm approve-builds
+   - Approve the requested dependencies, then run: pnpm install
+
+   AI rate limit / invalid key
+   - If AI_PROVIDER=auto, check both provider keys and exact model IDs in .env.
+   - Check that keys have no surrounding quotes/spaces and are stored only in .env.
+   - If both providers fail, chat shows an unavailable error; My appointments remains usable.
+   - For deterministic local testing, set AI_PROVIDER=fake.
+
+   Blank page
+   - Check both console windows for errors.
+   - Open http://127.0.0.1:8000/api/health to verify the API.
+   - From apps\web run pnpm install and pnpm build, then restart run.bat.
+
+   Login fails
+   - Use one of the exact lowercase emails above and password Demo123!.
+   - Check that API console is running and that cookies are enabled.
+   - For a clean reset, stop the servers and run reset-db.bat.
+
+   Fresh Windows environment
+   - The first run needs internet access to download Python and JavaScript packages.
+   - Windows Defender Firewall may ask permission for local Node/Python processes; allow
+     local/private network access if prompted.
+
+END
